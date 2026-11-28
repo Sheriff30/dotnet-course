@@ -36,7 +36,7 @@ SELECT * FROM Members WHERE Email IS NULL;
 
 
 -- 10. هات أغلى 3 كتب
-SELECT TOP 3 Title , Price From Books ORDER BY PRICE ;
+SELECT TOP 3 Title , Price From Books ORDER BY PRICE DESC;
 -- 11. هات أنواع الكتب (Genre) من غير تكرار
 SELECT DISTINCT Genre FROM Books;
 

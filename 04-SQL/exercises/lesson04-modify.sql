@@ -27,7 +27,8 @@ INSERT INTO Borrowings ( BookId , MemberId , BorrowDate , ReturnDate ) VALUES
 
 -- 4. المكتبة اشترت نسختين زيادة من الكتاب رقم 3 (زوّد AvailableCopies بـ 2)
 
-UPDATE Books SET AvailableCopies = AvailableCopies + 2 WHERE Id = 3;
+UPDATE Books SET AvailableCopies = 2 WHERE Id =3;
+
 
 -- 5. الاستعارة رقم 2 الكتاب فيها رجع النهارده
 UPDATE Borrowings SET ReturnDate = CAST(GETDATE() AS DATE) WHERE Id =2;
@@ -45,11 +46,12 @@ DELETE FROM Members Where id = 9;
 
 -- 9. حاول تمسح الكتاب رقم 1 (Clean Code)
 --    هيطلعلك خطأ. اكتب هنا في كومنت: ليه؟
--- لان الكتاب دا معمله استعاره
+SELECT * FROM Borrowings;
+
 
 
 DELETE FROM Books Where id = 1;
-SELECT * FROM Borrowings;
+
 
 -- ⭐ 10. جرّب الـ Transaction:
 --    امسح كل الأعضاء من غير WHERE، اتأكد إنهم اتمسحوا بـ SELECT، وبعدين رجّعهم بـ ROLLBACK

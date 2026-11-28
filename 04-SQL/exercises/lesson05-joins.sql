@@ -36,7 +36,7 @@ INNER JOIN Books b
 ON b.Id = br.BookId
 INNER JOIN Members m 
 ON m.id = br.MemberId
-ORDER BY br.ReturnDate DESC
+ORDER BY br.ReturnDate
 
 -- 4. الكتب اللي مع الناس دلوقتي (لسه مرجعتش): اسم العضو، عنوان الكتاب، تاريخ الاستعارة
 
@@ -56,7 +56,6 @@ WHERE m.Id = 1
 -- 6. هات كل الأعضاء واستعاراتهم، حتى الأعضاء اللي ماستعاروش حاجة
 --    (FullName و BookId و BorrowDate)
 
-SELECT SUM(AvailableCopies) AS TOTALAVAILABLECOPPIES FROM Books;   -- مجموع النسخ
 
 -- 7. هات الأعضاء اللي عمرهم ما استعاروا حاجة
 

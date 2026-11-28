@@ -5,8 +5,8 @@
 - [x] الدرس 2: DbContext و Entities
 - [x] الدرس 3: Code-First و Migrations
 - [x] الدرس 4: العلاقات
-- [ ] الدرس 5: CRUD
-- [ ] الدرس 6: Loading strategies
+- [x] الدرس 5: CRUD
+- [x] الدرس 6: Loading strategies
 - [ ] الدرس 7: Fluent API و Data Annotations
 - [ ] الدرس 8: تحسين الأداء
 
@@ -110,3 +110,16 @@ dotnet tool install --global dotnet-ef --version 10.*
 - **States:** Added ← INSERT · Unchanged ← ولا حاجة · Modified ← UPDATE · Deleted ← DELETE
 - `db.Entry(book).State` ← تشوف الحالة.
 - اتشيّك على `null` دايماً قبل Update و Delete.
+
+## الدرس 6: Loading Strategies
+EF Core مش بيجيب البيانات المرتبطة لوحده (`book.Category` = `null`).
+
+| الطريقة | الكود | إمتى |
+|---|---|---|
+| Eager ⭐ | `.Include(b => b.Category)` + `.ThenInclude(...)` | محتاج الـ Objects كاملة |
+| Explicit | `db.Entry(book).Reference(...).Load()` / `.Collection(...).Load()` | قررت بعدين |
+| Lazy ❌ | أوتوماتيك | بيعمل N+1، متستخدمهوش |
+| Projection ⭐⭐ | `.Select(b => new { b.Title, b.Category.Name })` | عرض بيانات (الـ API) |
+
+- `Include` = JOIN في query واحدة.
+- `Select` مش محتاج `Include`، وبيجيب الأعمدة المطلوبة بس.

@@ -7,8 +7,8 @@
 - [x] الدرس 4: INSERT و UPDATE و DELETE
 - [x] الدرس 5: JOINs
 - [x] الدرس 6: GROUP BY والـ Aggregate functions
-- [ ] الدرس 7: Keys و Normalization
-- [ ] الدرس 8: Indexes و Stored Procedures و Views
+- [x] الدرس 7: Keys و Normalization
+- [x] الدرس 8: Indexes و Stored Procedures و Views
 
 ## 🛠 مشروع المرحلة
 تصميم قاعدة بيانات متجر إلكتروني
@@ -189,3 +189,101 @@ HAVING COUNT(*) > 2;
 
 ### ترتيب التنفيذ
 `FROM` ← `JOIN` ← `WHERE` ← `GROUP BY` ← `HAVING` ← `SELECT` ← `ORDER BY`
+
+## الدرس 7: Keys و Normalization
+### CREATE TABLE
+```sql
+CREATE TABLE Products (
+    Id         INT IDENTITY(1,1) PRIMARY KEY,
+    Name       NVARCHAR(100) NOT NULL,
+    Price      DECIMAL(10,2) NOT NULL CHECK (Price > 0),
+    Stock      INT NOT NULL DEFAULT 0,
+    Sku        NVARCHAR(20) UNIQUE,
+    CategoryId INT NOT NULL FOREIGN KEY REFERENCES Categories(Id),
+    CreatedAt  DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+);
+```
+
+### أهم الأنواع
+| النوع | لإيه | زي C# |
+|---|---|---|
+| `INT` / `BIGINT` | أرقام صحيحة | `int` / `long` |
+| `DECIMAL(10,2)` | فلوس | `decimal` |
+| `NVARCHAR(100)` | نص (بيدعم عربي) | `string` |
+| `BIT` | 0 أو 1 | `bool` |
+| `DATE` / `DATETIME2` | تاريخ / تاريخ ووقت | `DateOnly` / `DateTime` |
+
+### الـ Constraints
+| | بيعمل إيه |
+|---|---|
+| `PRIMARY KEY` | مميز ومش فاضي |
+| `IDENTITY(1,1)` | بيزيد لوحده |
+| `NOT NULL` | لازم يتملى |
+| `UNIQUE` | مش بيتكرر |
+| `DEFAULT x` | قيمة افتراضية |
+| `CHECK (...)` | شرط لازم يتحقق |
+| `FOREIGN KEY REFERENCES` | لازم يشاور على حاجة موجودة |
+
+### العلاقات
+- **One-to-Many:** الـ Foreign Key في جدول الـ "Many".
+- **Many-to-Many:** جدول وسيط فيه 2 Foreign Keys، والـ PK ممكن يبقى الاتنين مع بعض: `PRIMARY KEY (ProductId, TagId)` (Composite Key).
+- **One-to-One:** Foreign Key عليه `UNIQUE`.
+
+### Normalization
+1. كل خانة فيها قيمة واحدة بس.
+2. كل معلومة تتكتب مرة واحدة بس، والباقي يشاور عليها بـ Foreign Key.
+3. كل عمود يوصف الجدول بتاعه بس.
+- لو حاجة بتتكرر جوه حاجة تانية (منتجات جوه طلب) ← محتاجة جدول لوحدها (OrderItems).
+- خزّن البيانات مفصّلة، واعرضها مجمّعة (`STRING_AGG`) وقت ما تحتاج.
+
+## الدرس 8: Indexes و Views و Stored Procedures
+### Index: فهرس بيسرّع البحث
+```sql
+CREATE INDEX IX_Books_Genre ON Books(Genre);
+```
+- الـ Primary Key عليه Index لوحده.
+- ⚠️ الـ Foreign Key **مش** عليه Index لوحده في SQL Server.
+- مش بتستخدمه بإيدك: SQL Server بيقرر لوحده (شوف الـ Execution Plan: Index Seek ✅ / Table Scan).
+- العيب: مساحة، والـ INSERT و UPDATE بيبطّأوا شوية.
+
+### View: SELECT محفوظ باسم
+```sql
+CREATE OR ALTER VIEW vw_ActiveBorrowings AS
+SELECT m.FullName, b.Title
+FROM Borrowings br
+JOIN Members m ON br.MemberId = m.Id
+JOIN Books b   ON br.BookId = b.Id
+WHERE br.ReturnDate IS NULL;
+GO
+SELECT * FROM vw_ActiveBorrowings;
+```
+
+### Stored Procedure: كود محفوظ بياخد Parameters
+```sql
+CREATE OR ALTER PROCEDURE sp_GetBooksByGenre
+    @Genre NVARCHAR(50)
+AS
+BEGIN
+    SELECT Title, Price FROM Books WHERE Genre = @Genre;
+END;
+GO
+EXEC sp_GetBooksByGenre @Genre = 'Novel';
+```
+
+### متغيرات و IF
+```sql
+DECLARE @Copies INT;
+SELECT @Copies = AvailableCopies FROM Books WHERE Id = 3;
+
+IF @Copies = 0
+    PRINT 'No copies';
+ELSE
+BEGIN
+    UPDATE Books SET AvailableCopies = AvailableCopies - 1 WHERE Id = 3;
+END
+```
+
+| | بيعمل إيه | بياخد Parameters؟ |
+|---|---|---|
+| **View** | SELECT محفوظ، بتستخدمه زي الجدول | ❌ |
+| **Stored Procedure** | كود كامل (SELECT و INSERT و IF...) | ✅ |

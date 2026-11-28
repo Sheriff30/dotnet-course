@@ -79,6 +79,12 @@ li{margin:4px 0}
 <p>اقفل الـ <bdi>PowerShell</bdi> وافتحه تاني، واتأكد:</p>
 <pre><code>dotnet ef</code></pre>
 <p>المفروض يطلعلك رسمة حصان 🦄 (شعار <bdi>EF Core</bdi>).</p>
+<div class="tip">💡 <b>فرّق بين حاجتين:</b>
+<ul>
+<li><bdi>EF Core</bdi> نفسه: <b>مكتبة</b> جوه المشروع (<code>Microsoft.EntityFrameworkCore.SqlServer</code>)، وهي اللي بتشتغل وقت ما البرنامج يشتغل: <code>ToList()</code> و <code>Where()</code> و <code>SaveChanges()</code>.</li>
+<li><code>dotnet-ef</code>: <b>أداة</b> بتتسطّب على الجهاز، وبتشغّلها من الـ <bdi>Terminal</bdi> عشان تعمل الـ <bdi>Migrations</bdi> وتنفّذها. ومعاها <bdi>package</bdi> اسمها <code>Microsoft.EntityFrameworkCore.Design</code> جوه المشروع، عشان الأداة تقدر تقرا الـ <bdi>Classes</bdi> بتاعتك.</li>
+</ul>
+يعني الـ <bdi>Migrations</bdi> <b>جزء</b> من <bdi>EF Core</bdi>، والأداة دي هي الطريقة اللي بتشغّلها بيها.</div>
 
 <h2><span class="step">2</span>بص على المشروع</h2>
 <p>ملف <code>Book.cs</code>:</p>

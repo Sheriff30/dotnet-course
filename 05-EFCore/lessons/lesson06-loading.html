@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loading - الدرس 6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --text:#1d1d1f; --muted:#5f6368; --line:#e3e3e0;
+  --accent:#5b3cc4; --accent-soft:#efeafd; --code-bg:#1e1e24; --code-text:#e6e6ea;
+  --warn:#9a5b00; --warn-bg:#fff4e0; --ok:#1d7a46; --ok-bg:#e6f6ec;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121214; --card:#1b1b1f; --text:#ececf1; --muted:#a0a0aa; --line:#2c2c33;
+    --accent:#a58bff; --accent-soft:#2a2240; --code-bg:#0d0d10; --code-text:#e6e6ea;
+    --warn:#ffb648; --warn-bg:#2e2412; --ok:#5ed38f; --ok-bg:#132a1d;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121214; --card:#1b1b1f; --text:#ececf1; --muted:#a0a0aa; --line:#2c2c33;
+  --accent:#a58bff; --accent-soft:#2a2240; --code-bg:#0d0d10; --code-text:#e6e6ea;
+  --warn:#ffb648; --warn-bg:#2e2412; --ok:#5ed38f; --ok-bg:#132a1d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Cairo",system-ui,sans-serif;font-size:17px;line-height:1.9}
+main{max-width:820px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:30px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 28px}
+h2{font-size:22px;margin:40px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:24px 0 8px}
+p{margin:8px 0}
+bdi, code{unicode-bidi:isolate}
+code{direction:ltr;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em;background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:5px}
+pre{direction:ltr;text-align:left;background:var(--code-bg);color:var(--code-text);padding:16px 18px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.6;margin:12px 0}
+pre code{background:none;color:inherit;padding:0;font-size:inherit}
+.c{color:#8b949e}
+table{width:100%;border-collapse:collapse;margin:12px 0;background:var(--card);border-radius:12px;overflow:hidden;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th{background:var(--accent-soft);font-weight:700}
+tr:last-child td{border-bottom:none}
+.note{background:var(--warn-bg);color:var(--text);border-right:4px solid var(--warn);padding:12px 16px;border-radius:10px;margin:14px 0}
+.tip{background:var(--ok-bg);border-right:4px solid var(--ok);padding:12px 16px;border-radius:10px;margin:14px 0}
+.step{display:inline-block;background:var(--accent);color:#fff;border-radius:999px;padding:0 12px;font-size:14px;margin-left:8px}
+ol,ul{padding-right:22px;margin:8px 0}
+li{margin:4px 0}
+.cycle{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+</style>
+</head>
+<body>
+<main>
+
+<h1>الدرس 6: <bdi>Loading Strategies</bdi></h1>
+<p class="sub">المرحلة 5: <bdi>Entity Framework Core</bdi></p>
+
+<h2>المشكلة 🤔</h2>
+<pre><code>var book = db.Books.First();
+Console.WriteLine(book.Category.Name);   <span class="c">// 💥 NullReferenceException</span></code></pre>
+<p>ليه؟ <bdi>EF Core</bdi> <b>مش بيجيب البيانات المرتبطة لوحده</b>. بيجيب جدول <code>Books</code> بس، والـ <code>Category</code> بتفضل <code>null</code>.</p>
+<p><b>ليه عاملينها كده؟</b> تخيّل الكتاب مرتبط بـ <bdi>Category</bdi>، و<bdi>Tags</bdi>، واستعارات، وكل استعارة مرتبطة بعضو... لو جاب كل حاجة لوحده، كل <bdi>query</bdi> هتجيب نص الـ <bdi>Database</bdi> 😅 فبيسيبك <b>إنت</b> تقوله محتاج إيه.</p>
+<p>وفي <b>4 طرق</b> تقوله بيها:</p>
+
+<h2>1. <bdi>Eager Loading</bdi>: <code>Include</code> ⭐</h2>
+<p>"هات الكتب، <b>ومعاها</b> الـ <bdi>Category</bdi>":</p>
+<pre><code>var books = db.Books
+    .Include(b =&gt; b.Category)
+    .ToList();
+
+foreach (var book in books)
+{
+    Console.WriteLine($"{book.Title} - {book.Category.Name}");   <span class="c">// ✅</span>
+}</code></pre>
+<p>والـ <bdi>SQL</bdi> اللي هيطلع:</p>
+<pre><code>SELECT [b].*, [c].*
+FROM [Books] AS [b]
+INNER JOIN [Categories] AS [c] ON [b].[CategoryId] = [c].[Id]</code></pre>
+<p>يعني <code>Include</code> = <bdi>JOIN</bdi> 😄 وكله في <bdi>query</bdi> واحدة.</p>
+<div class="note">⚠️ <code>Include</code> محتاجة <code>using Microsoft.EntityFrameworkCore;</code> في أول الملف.</div>
+
+<h3>أكتر من حاجة</h3>
+<pre><code>db.Books
+    .Include(b =&gt; b.Category)
+    .Include(b =&gt; b.Tags)
+    .ToList();</code></pre>
+
+<h3>الناحية التانية: <bdi>Category</bdi> وكتبها</h3>
+<pre><code>var categories = db.Categories
+    .Include(c =&gt; c.Books)
+    .ToList();</code></pre>
+
+<h3>مستوى أعمق: <code>ThenInclude</code></h3>
+<p>العضو ← استعاراته ← الكتاب بتاع كل استعارة:</p>
+<pre><code>var members = db.Members
+    .Include(m =&gt; m.Borrowings)           <span class="c">// level 1</span>
+        .ThenInclude(br =&gt; br.Book)       <span class="c">// level 2</span>
+    .ToList();
+
+foreach (var member in members)
+{
+    Console.WriteLine(member.FullName);
+    foreach (var br in member.Borrowings)
+    {
+        Console.WriteLine($"   - {br.Book.Title}");
+    }
+}</code></pre>
+<ul>
+<li><code>Include</code>: من الجدول الأساسي لجدول مرتبط بيه.</li>
+<li><code>ThenInclude</code>: من الجدول اللي لسه جايبه، لجدول مرتبط <b>بيه هو</b>.</li>
+</ul>
+
+<h3>تفلتر جوه الـ <code>Include</code></h3>
+<pre><code><span class="c">// each member with only the books not returned yet</span>
+db.Members
+    .Include(m =&gt; m.Borrowings.Where(br =&gt; br.ReturnDate == null))
+    .ToList();</code></pre>
+
+<h2>2. <bdi>Explicit Loading</bdi>: حمّل بعدين</h2>
+<p>جبت الـ <bdi>Object</bdi> الأول، وبعدين قررت إنك محتاج حاجة مرتبطة بيه:</p>
+<pre><code>var book = db.Books.Find(1);
+
+db.Entry(book).Reference(b =&gt; b.Category).Load();   <span class="c">// one object</span>
+db.Entry(book).Collection(b =&gt; b.Tags).Load();      <span class="c">// a list</span></code></pre>
+<table>
+<tr><th>الدالة</th><th>بتستخدمها مع</th></tr>
+<tr><td><code>Reference(...)</code></td><td><bdi>Object</bdi> واحد (<code>Category</code>)</td></tr>
+<tr><td><code>Collection(...)</code></td><td><bdi>List</bdi> (<code>Tags</code> و <code>Borrowings</code>)</td></tr>
+</table>
+<p>كل <code>Load()</code> = <bdi>query</bdi> جديدة للـ <bdi>Database</bdi>. مفيدة لما مش متأكد هتحتاج البيانات دي ولا لأ.</p>
+
+<h2>3. <bdi>Lazy Loading</bdi>: لوحده (⚠️ مش منصوح بيه)</h2>
+<p>بيجيب البيانات المرتبطة <b>أوتوماتيك</b> أول ما تلمسها (<code>book.Category</code>). شكله مريح، بس محتاج <bdi>package</bdi> زيادة وكل الـ <bdi>Navigation Properties</bdi> تبقى <code>virtual</code>. والأهم إنه بيعمل مشكلة اسمها <b><bdi>N+1</bdi></b>:</p>
+<pre><code>foreach (var book in db.Books.ToList())       <span class="c">// 1 query</span>
+{
+    Console.WriteLine(book.Category.Name);    <span class="c">// +1 query for EACH book!</span>
+}</code></pre>
+<p>100 كتاب = <b>101 <bdi>query</bdi></b> بدل واحدة 🐢 وده هنتكلم عنه أكتر في الدرس 8. <b>متستخدمهوش</b>، وخلّيك على <code>Include</code>.</p>
+
+<h2>4. <bdi>Projection</bdi>: <code>Select</code> ⭐⭐ (الأحسن للـ <bdi>API</bdi>)</h2>
+<p>بدل ما تجيب <bdi>Objects</bdi> كاملة بكل أعمدتها، <b>اختار الأعمدة اللي محتاجها بس</b>:</p>
+<pre><code>var result = db.Books
+    .Select(b =&gt; new
+    {
+        b.Title,
+        CategoryName = b.Category.Name,
+        BorrowCount = b.Borrowings.Count
+    })
+    .ToList();
+
+foreach (var item in result)
+{
+    Console.WriteLine($"{item.Title} | {item.CategoryName} | {item.BorrowCount}");
+}</code></pre>
+<ul>
+<li><b>مش محتاج <code>Include</code></b>: <bdi>EF Core</bdi> شايف إنك بتستخدم <code>b.Category.Name</code>، فبيعمل الـ <bdi>JOIN</bdi> لوحده.</li>
+<li><b>بيجيب الأعمدة دي بس</b>، مش كل حاجة. فأسرع.</li>
+<li><code>new { ... }</code> اسمها <b><bdi>Anonymous Object</bdi></b>: <bdi>Object</bdi> من غير <bdi>Class</bdi>، شبه الـ <bdi>Object</bdi> في <bdi>JS</bdi> بالظبط.</li>
+</ul>
+<div class="tip">💡 وده بالظبط اللي هنعمله في الـ <bdi>API</bdi>: نرجّع للـ <bdi>Frontend</bdi> البيانات اللي محتاجها بس، في <bdi>Class</bdi> اسمه <bdi>DTO</bdi>.</div>
+
+<h2>إمتى أستخدم إيه؟</h2>
+<table>
+<tr><th>الطريقة</th><th>إمتى</th></tr>
+<tr><td><code>Include</code></td><td>محتاج الـ <bdi>Objects</bdi> كاملة، وهتعدّل فيها</td></tr>
+<tr><td><code>Select</code></td><td>بتعرض بيانات بس (قراية)، و<b>ده أغلب الوقت في الـ <bdi>API</bdi></b></td></tr>
+<tr><td><bdi>Explicit</bdi></td><td>قررت بعدين إنك محتاج حاجة زيادة</td></tr>
+<tr><td><bdi>Lazy</bdi></td><td>❌ متستخدمهوش</td></tr>
+</table>
+
+<h2>✍️ التمرين: 5 أسئلة</h2>
+<div class="note">⚠️ <b>قبل ما تبدأ:</b> الـ <bdi>Database</bdi> فيها بيانات متلخبطة من الدرس اللي فات. صفّرها من فولدر <b>الدرس 4</b> (الداخلي):
+<pre><code>dotnet ef database drop
+dotnet ef database update</code></pre>
+(اكتب <code>y</code> لو سألك). وبعدين شغّل مشروع الدرس 6، وهيضيف بيانات للتجربة لوحده (<code>SeedData.cs</code>).</div>
+<ol>
+<li>اطبع كل كتاب ومعاه اسم الـ <bdi>Category</bdi> بتاعته (<code>Include</code>).</li>
+<li>اطبع كل <bdi>Category</bdi>، وتحتها أسامي الكتب اللي فيها.</li>
+<li>اطبع كل عضو، وتحته عناوين الكتب اللي استعارها (<code>Include</code> + <code>ThenInclude</code>).</li>
+<li>هات الكتاب رقم 1 <b>من غير</b> <code>Include</code>، وبعدين حمّل الـ <bdi>Tags</bdi> بتاعته بـ <bdi>Explicit Loading</bdi>، واطبعها.</li>
+<li>بـ <code>Select</code> (من غير <code>Include</code>): اطبع لكل كتاب العنوان، واسم الـ <bdi>Category</bdi>، وعدد مرات استعارته. وقارن الـ <bdi>SQL</bdi> اللي اتطبع بالـ <bdi>SQL</bdi> بتاع سؤال 1.</li>
+</ol>
+
+</main>
+</body>
+</html>
